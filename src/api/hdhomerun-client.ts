@@ -150,25 +150,25 @@ export class HDHomeRunClient {
     const url = `${baseUrl}?${params.toString()}`;
 
     const headers = {
-      'Cache-Control': 'no-cache',
-      'Content-Type': 'multipart/form-data',
-      'Accept-Encoding': 'gzip, deflate, br',
       'User-Agent':
-        'Mozilla/5.0 (Windows NT 10.0; Win64; x64; WebView/3.0) AppleWebKit/537.36',
-    };
-
-    const postData = {
-      AppName: 'HDHomeRun',
-      AppVersion: '20241007',
-      DeviceAuth: deviceAuth,
-      Platform: 'WINDOWS',
-      PlatformInfo: { Vendor: 'Web' },
+        'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:132.0) Gecko/20100101 Firefox/132.0',
+      Accept: 'application/json, text/javascript, */*; q=0.01',
+      'Accept-Language': 'en-US,en;q=0.5',
+      DNT: '1',
     };
 
     try {
-      const response = await this.axiosInstance.post<EPGResponse>(url, postData, { headers });
+      const response = await this.axiosInstance.get<EPGResponse>(url, { headers });
       return response.data;
     } catch (error) {
+      // Handle 400 errors as "no more guide data available" for this time window
+      if (axios.isAxiosError(error) && error.response?.status === 400) {
+        console.log(
+          'Got 400 response - no more guide data available for this time window'
+        );
+        return [] as unknown as EPGResponse;
+      }
+
       // Handle 403 errors by refreshing DeviceAuth
       if (axios.isAxiosError(error) && error.response?.status === 403) {
         console.log('Got 403, DeviceAuth may be expired. Refreshing...');
